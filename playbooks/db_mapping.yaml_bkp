@@ -1,0 +1,38 @@
+mappings:
+  staging:
+    a:
+      host: x.x.x.x
+      user: developer
+      db_user: postgres
+      dbname: a
+
+    b:
+      host: x.x.x.x
+      user: developer
+      db_user: postgres
+      dbname: record_test
+
+    c:
+      host: 10.247.200.136
+      user: developer
+      db_user: postgres
+      dbname: c
+
+  production:
+    a:
+      host: x.x.x.x       
+      user: developer
+      db_user: postgres
+      dbname: a          
+
+    b:
+      host: x.x.x.x       
+      user: developer
+      db_user: postgres
+      dbname: record_test
+
+    c:
+      host: 10.247.200.136
+      user: developer
+      db_user: postgres
+      dbname: c   

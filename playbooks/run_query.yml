@@ -1,0 +1,63 @@
+---
+- name: Execute SQL Queries on DB Host
+  hosts: "{{ env }}"
+  become: true
+  gather_facts: false
+  vars:
+    db_mapping_file: ../db_mapping.yaml
+    psql_path: /usr/local/pgsql/bin/psql   # full path to psql
+
+  tasks:
+    - name: Load DB mapping YAML file
+      delegate_to: localhost
+      run_once: true
+      include_vars:
+        file: "{{ db_mapping_file }}"
+        name: db_mapping
+
+    - name: Extract DB config for target DB
+      delegate_to: localhost
+      run_once: true
+      set_fact:
+        db_config: "{{ db_mapping.mappings[env][db] }}"
+      when: db_mapping.mappings[env] is defined and db_mapping.mappings[env][db] is defined
+
+    - name: Fail if database config not found
+      delegate_to: localhost
+      run_once: true
+      fail:
+        msg: "❌ Database config not found for env='{{ env }}' db='{{ db }}'"
+      when: db_config is not defined
+
+    - name: Copy SQL file to remote host
+      copy:
+        src: "{{ sql_file }}"                       # temp file on controller
+        dest: "/tmp/query_{{ env }}_{{ db }}.sql"  # remote host path
+        owner: postgres
+        group: postgres
+        mode: '0644'
+
+    - name: Execute query as postgres user
+      become: true
+      become_user: postgres
+      command: >
+        {{ psql_path }} -h localhost -d {{ db_config.dbname }}
+        -v ON_ERROR_STOP=1
+        -P pager=off
+        -f /tmp/query_{{ env }}_{{ db }}.sql
+      register: query_result
+      ignore_errors: true
+
+    - name: Display execution result
+      delegate_to: localhost
+      run_once: true
+      debug:
+        msg: |
+          {% if query_result.stdout %}
+          {{ query_result.stdout }}
+          {% elif query_result.stderr %}
+          ❌ Error occurred:
+          {{ query_result.stderr }}
+          {% else %}
+          [!] No output from query execution.
+          {% endif %}
